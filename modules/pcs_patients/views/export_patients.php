@@ -255,7 +255,7 @@
                                 <input type="checkbox" id="without_mr_no" name="without_mr_no" value="1">
                                 <span>
                                     <strong>Without MR No only</strong><br>
-                                    <small>Export only patients that have no MR number assigned. Works with all formats, including Export All Branches (ZIP).</small>
+                                    <small>Export only patients that have no MR number assigned. Works with all formats, including Export All Branches (ZIP). In this mode the date range filters by the patient <strong>created date</strong> (unregistered patients have no registration date).</small>
                                 </span>
                             </label>
                         </div>

@@ -203,8 +203,16 @@ class Pcs_patients extends AdminController
         }
 
         if (!empty($from_date) && !empty($to_date)) {
-            $this->db->where('new.registration_start_date >=', $from_date . ' 00:00:00');
-            $this->db->where('new.registration_start_date <=', $to_date . ' 23:59:59');
+            if ($without_mr_no) {
+                // Patients without an MR number are usually not registered yet,
+                // so registration_start_date is NULL — filter on the patient
+                // created date instead (the date shown in the patients list).
+                $this->db->where('c.datecreated >=', $from_date . ' 00:00:00');
+                $this->db->where('c.datecreated <=', $to_date . ' 23:59:59');
+            } else {
+                $this->db->where('new.registration_start_date >=', $from_date . ' 00:00:00');
+                $this->db->where('new.registration_start_date <=', $to_date . ' 23:59:59');
+            }
         }
 
         $this->db->group_by('c.userid');
