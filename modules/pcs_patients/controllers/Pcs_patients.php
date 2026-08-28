@@ -3,6 +3,11 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class Pcs_patients extends AdminController
 {
+    /**
+     * Optional tag appended to export filenames (e.g. "_without_mr_no").
+     */
+    private $filename_tag = '';
+
     public function __construct()
     {
         parent::__construct();
@@ -71,7 +76,12 @@ class Pcs_patients extends AdminController
             $to_date       = $this->input->post('to_date');
             $branch_ids    = $this->input->post('branch_ids');
             $export_format = $this->input->post('export_format');
+            $without_mr_no = $this->input->post('without_mr_no') === '1';
             $branch_ids    = !empty($branch_ids) ? array_filter(explode(',', $branch_ids), 'is_numeric') : [];
+
+            if ($without_mr_no) {
+                $this->filename_tag = '_without_mr_no';
+            }
 
             if (empty($export_format)) {
                 $export_format = 'excel';
@@ -79,12 +89,12 @@ class Pcs_patients extends AdminController
 
             // -- Branch-wise ZIP: one file per branch, bundled into a single .zip --
             if ($export_format === 'zip') {
-                $this->_stream_branchwise_zip($from_date, $to_date, $branch_ids);
+                $this->_stream_branchwise_zip($from_date, $to_date, $branch_ids, $without_mr_no);
                 return;
             }
 
             // -- Fetch all data --
-            $export = $this->_build_export_data($from_date, $to_date, $branch_ids);
+            $export = $this->_build_export_data($from_date, $to_date, $branch_ids, $without_mr_no);
 
             if ($export === false) {
                 set_alert('warning', 'No patients found for the selected date range.');
@@ -149,7 +159,7 @@ class Pcs_patients extends AdminController
     /**
      * Build the full export dataset — shared between Excel/JSON exports.
      */
-    private function _build_export_data($from_date, $to_date, $branch_ids)
+    private function _build_export_data($from_date, $to_date, $branch_ids, $without_mr_no = false)
     {
         // ── Build branch filter ──
         $applyBranchFilter = function ($query) use ($branch_ids) {
@@ -187,6 +197,10 @@ class Pcs_patients extends AdminController
         $this->db->join(db_prefix() . 'staff pro_staff', 'pro_staff.staffid = new.pro_ownership', 'left');
 
         $applyBranchFilter($this->db);
+
+        if ($without_mr_no) {
+            $this->db->where("(new.mr_no IS NULL OR TRIM(new.mr_no) = '')", null, false);
+        }
 
         if (!empty($from_date) && !empty($to_date)) {
             $this->db->where('new.registration_start_date >=', $from_date . ' 00:00:00');
@@ -755,7 +769,7 @@ class Pcs_patients extends AdminController
      * If $branch_ids is empty, every branch is exported; otherwise only the
      * selected branches. Branches with no patients in the range are skipped.
      */
-    private function _stream_branchwise_zip($from_date, $to_date, $branch_ids)
+    private function _stream_branchwise_zip($from_date, $to_date, $branch_ids, $without_mr_no = false)
     {
         // Resolve the branches to export.
         $allBranches = $this->client_model->get_branch();
@@ -811,7 +825,7 @@ class Pcs_patients extends AdminController
                 // Build this branch's file. A failure on one branch must not
                 // corrupt the stream, so capture it and keep going.
                 try {
-                    $export = $this->_build_export_data($from_date, $to_date, array($branchId));
+                    $export = $this->_build_export_data($from_date, $to_date, array($branchId), $without_mr_no);
                 } catch (\Throwable $bt) {
                     $errors[] = $branchName . ' (ID ' . $branchId . '): ' . $bt->getMessage();
                     continue;
@@ -1215,10 +1229,10 @@ class Pcs_patients extends AdminController
             // Sanitize: keep only date part (YYYY-MM-DD), strip any time component
             $from = date('Y-m-d', strtotime($from_date));
             $to   = date('Y-m-d', strtotime($to_date));
-            return $from . '_to_' . $to;
+            return $from . '_to_' . $to . $this->filename_tag;
         }
 
         // Fallback: use today's date if no range was selected
-        return date('Ymd_His');
+        return date('Ymd_His') . $this->filename_tag;
     }
 }

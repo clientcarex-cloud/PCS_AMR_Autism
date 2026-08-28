@@ -132,6 +132,37 @@
         margin-right: 6px;
         color: #27ae60;
     }
+    .mr-filter-toggle {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: #fdf8ef;
+        border: 1.5px solid #f0e0c0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        cursor: pointer;
+        font-weight: normal !important;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .mr-filter-toggle:hover {
+        border-color: #e0b96a;
+    }
+    .mr-filter-toggle input[type="checkbox"] {
+        margin: 3px 0 0 0;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .mr-filter-toggle strong {
+        font-size: 13px;
+        color: #333;
+    }
+    .mr-filter-toggle small {
+        font-size: 12px;
+        color: #8a6d3b;
+        line-height: 1.4;
+    }
     .export-columns-preview {
         background: #f8f9fa;
         border-radius: 8px;
@@ -216,6 +247,17 @@
                                 ]
                             );
                             ?>
+                        </div>
+
+                        <div class="export-field-group">
+                            <label>MR No Filter (Optional)</label>
+                            <label class="mr-filter-toggle" for="without_mr_no">
+                                <input type="checkbox" id="without_mr_no" name="without_mr_no" value="1">
+                                <span>
+                                    <strong>Without MR No only</strong><br>
+                                    <small>Export only patients that have no MR number assigned. Works with all formats, including Export All Branches (ZIP).</small>
+                                </span>
+                            </label>
                         </div>
 
                         <!-- Hidden fields -->
